@@ -1,84 +1,82 @@
-# HeartSlayer: Make Project Write-up
+# HeartSlayer
 
-## Background
+A fantasy dating sim built in Lua for the TIC-80 fantasy console. You play Anka, a broke adventurer who arrives in the town of Lavos looking for work, and every job on the town's board leads to a monster: a dragon, a fairy, a lich, or a siren. Talk your way into their hearts, or die trying.
 
-We began by drafting the romanceable characters and their story paths, drawing on romance games like *Stardew Valley* and *Date Everything!* and story games like *Slay the Princess*, *The Stanley Parable* and *Doki Doki Literature Club!*. As in those games, the player's choices decide which ending they reach.
+**[Play it in your browser](https://moon-lilies.github.io/heartslayer/)** (arrow keys to move, Z and X for the A and B buttons)
 
-The player is Anka, an adventurer who has just arrived in the town of Lavos looking for work. There are four love interests, each based on a mythological creature:
+![Title screen](screenshot-title.png)
 
-- **Scylla the Dragon**, hunted in the mountains after Anka finds a scale in the burned fields.
-- **Kayasa the Fairy**, met while foraging for wisteria in the enchanted woods.
+Final project for a games systems course (CS 86), built with a partner. Character art by Maude Roseberry Verreault.
+
+## About the game
+
+HeartSlayer draws on romance games like *Stardew Valley* and *Date Everything!* and on choice-driven story games like *Slay the Princess*, *The Stanley Parable*, and *Doki Doki Literature Club!*. Each love interest is based on a mythological creature and has her own route:
+
+- **Scylla the Dragon**, found in the mountains after Anka picks up a scale in the burned farmlands.
+- **Kayasa the Fairy**, met while foraging for wisteria in the enchanted glades.
 - **Renna the Lich**, hiding in the abandoned library.
 - **Andromeda (Meda) the Siren**, whose song draws Anka into a sea cave.
 
-After an opening cutscene, the player picks quests from a job board map; some locations unlock only after others (the mountains open after the farmlands). The game asks the player to confirm before committing to a route. Each route has branching choices, deaths that return the player to a checkpoint, and several endings, after which the player can return to the job board. A narrator describes what TIC-80's limited graphics can't show.
+In all there are 38 choices, around 30 deaths, and 12 endings, from friendship to romance to quietly giving up on adventuring.
 
-## Graphical choices
+## How it plays
 
-We wrote the game in Lua for TIC-80, whose multicolored sprites and swappable 16-color palette suited a character-driven game.
+1. **Arrive.** An opening cutscene walks Anka through the forest, past the town guard, and into the tavern, with short stretches where you explore on your own.
+2. **Pick a job.** The job board is a map with four postings. Each posting leads to a short scene, and you can back out and try another before committing.
+3. **Commit to a route.** The game asks you to confirm before you follow a lead, because there is no turning back.
+4. **Choose your words.** Each route is a chain of choices. The wrong answer is usually fatal, and a death sends you back to the choice that caused it rather than to the start.
+5. **Reach an ending.** After an ending, you can return to the job board to try another route.
 
-Character art is by Maude Roseberry Verreault, a friend of Percie's.
+## Design choices
 
-<img width="240" height="240" alt="Scylla the dragon" src="images/scylla.png" />
+- **Deaths as checkpoints.** The routes are built around wrong answers that kill you, in the spirit of *Slay the Princess*. Retrying from the fatal choice keeps that from being frustrating and turns each death into part of the story.
+- **Words over pictures.** A narrator describes what TIC-80's small sprites and 16 colors can't show, so the writing carries the drama and the art carries the characters.
+- **A different feel for each route.** Every route has its own palette and scenes, most have their own death cards, and some add their own mechanics, like timing a current and avoiding a shark in Meda's dark sea cave.
 
-Scylla the dragon
+The full design write-up is in [`writeup/README.md`](writeup/README.md).
 
-<img width="240" height="240" alt="Renna the lich" src="images/renna.png" />
+## Technical highlights
 
-Renna the lich
+- **Story as data (Command).** The whole story is one list of small command objects such as `Say`, `Choice`, `MCWalk`, and `Bg`. A runner executes them in order, branching uses labels and flags, and most commands return an undo closure, which lets the player step back through dialogue as far as the last checkpoint.
+- **Screen stack (State).** Title, play, exploration, choice menu, job board, and end menu are states on a stack. Only the top state updates, but every state draws, so a menu appears over a paused scene and the scene resumes exactly where it was.
+- **Fitting four routes into one cartridge (Flyweight and lazy loading).** The routes need about 390 tiles of art, more than TIC-80's 256 sprite slots. Each route's art is packed into unused map memory and copied into shared sprite slots only when the player commits to that route. Expressions are stored as small tile patches over one base portrait rather than as whole copies.
+- **Per-scene palettes.** Nine colors are shared by every scene and seven are swapped in per scene or route, so each location gets its own look within the 16-color limit.
+- **Scenes drawn in code.** Tile-hungry scenes like the dragon's true form, the moonlit grotto, the lich's ritual chamber, and the hill under the stars are drawn with TIC-80's drawing functions instead of tiles.
 
-<img width="240" height="240" alt="Kayasa the fairy" src="images/kayasa.png" />
+## Tech stack
 
-Kayasa the fairy
+Lua, TIC-80
 
-<img width="240" height="240" alt="Andromeda (Meda) the siren" src="images/meda.png" />
+## Running it
 
-Andromeda (Meda) the siren
+The easiest way is the browser link above. To run it locally in TIC-80:
 
-<img width="240" height="240" alt="Anka, the adventurer" src="images/anka.png" />
+```bash
+cd game
+tic80 --fs .
+```
 
-Anka, the adventurer
+Then, at the TIC-80 prompt, type `load game.lua` and `run`.
 
-## Design patterns
+**Controls:** arrow keys to move and pick choices, Z (the A button) to advance and confirm, and X (the B button) to step back through dialogue.
 
-### Command
+To rebuild the web version after changing the game, run `load game.lua` and `export html heartslayer.zip` in TIC-80, unzip the result, and copy `index.html`, `cart.tic`, `tic80.js`, and `tic80.wasm` into `docs/`.
 
-The whole story is a list of small command objects: `Say`, `Narrate`, `Choice`, `MCWalk`, `Bg`, `Card` and so on. A runner executes them in order, waiting on blocking ones like dialogue or a walk. Branching uses `Label`, `Goto`, `Choice` and flag commands, so a route is data rather than nested conditionals. This kept the dialogue readable and let us reorder scenes without touching the engine. Most commands can also return an undo, which made rewinding to checkpoints easy.
+## Project structure
 
-### State
+| Path | Contents |
+| --- | --- |
+| `game/game.lua` | Full game source, including the art, map, and palette data |
+| `docs/` | Browser build served on GitHub Pages |
+| `writeup/README.md` | Design write-up |
+| `writeup/images/` | Images used in the write-up |
 
-The game has six screens: Title, Play, Explore, ChoiceMenu, MapBoard and EndMenu. Each is an object with `update` and `draw` methods and optional `enter` and `exit` hooks. Instead of switching screens with a long chain of conditionals, we keep them on a stack, which makes the game a pushdown automaton.
+## My role
 
-Only the top screen updates, but every screen draws from bottom to top, so a choice menu appears over the scene and the scene resumes exactly where it was when the menu pops. This works because the story's state lives in the script context (`ctx`), not in any screen; a flat state machine would have needed the scene saved and restored by hand.
+My partner Isabelle Garrard and I came up with the concept and the base character designs together, and she set up the framework for dialogue and scenes. I coded the game and made the visuals beyond the character art, building backgrounds, scenes, and effects from tiles and code. Maude Roseberry Verreault drew the character portraits and sprites.
 
-### Flyweight
+## Credits
 
-TIC-80's small memory made Flyweight especially useful:
-
-- **Maps:** the tilemap is a grid of single bytes pointing at shared 8×8 tiles. Whether a tile is solid belongs to the tile type (a `SOLID` table), not to each cell. Most locations are regions of one large map. Each scene is a table entry with a camera position, palette and draw function; tile-hungry scenes like the dragon's lair and Meda's grotto are drawn in code.
-- **Palettes:** nine colors are shared by every scene, and seven are swapped per scene or route.
-- **Expressions:** each portrait is a 64-tile base face, and each expression is about five tiles that differ (tears, a frown). Our build script cuts out those patches, and the game draws them over the base at runtime. We use this for Anka and all four love interests.
-- **NPCs:** each NPC instance holds only its own state (position, facing, animation timer) plus a reference to a shared character record. Townspeople share sprites, and left-facing views are flipped right-facing ones.
-
-### Lazy Initialization
-
-Even with Flyweight, the four routes' portraits and overworld sprites add up to about 390 tiles, more than TIC-80's 256 sprite slots. Each route's art is therefore packed into unused rows of map memory (`ROUTEPACK`), with a table of the sprite slots it belongs in. Nothing is copied at start, and all four love interests share placeholder slots. When the player commits to a route, `LoadRoute` copies that route's tiles into sprite memory with `memcpy` and attaches the character's expression set. After an ending, `reset()` restores the original art, and persistent memory (`pmem`) sends Route Select back to the job board.
-
-### Singleton
-
-`Game` is a single global table for anything that must persist between scenes: the chosen route and the story flags. Revisiting a location, for example, skips its introduction, and visited locations get a checkmark on the map. Lua has no access control, so the single instance is a convention. Most changes go through commands such as `SetFlag` and `SetRoute`, which keeps them in one place and easy to rewind at a checkpoint.
-
-### Update Method
-
-Anything that moves on its own updates once per frame: Anka, NPCs, and effects such as fireflies, embers and the shark's fin. Characters and props share one draw list sorted by the y-position of their feet, so Anka walks correctly in front of and behind them. Because only the top state updates, Play and Explore each update the sprites themselves.
-
-## What we would add or improve
-
-- **Color:** each love interest gets only seven colors of their own, so converting the original art lost some detail.
-- **Sprite size and count:** walking sprites are 16×24 pixels, so detailed designs had to be shrunk and fixed pixel by pixel. Most townspeople face only one or two directions.
-- **Animation:** walk cycles and idle loops would need three to four frames per direction per character, several times our sprite budget. Characters glide or bob instead, and expressions change instantly.
-- **Sound:** the game has no music or sound effects.
-
-## Conclusion
-
-HeartSlayer let us use the patterns from class on real problems. Command turned a branching story into data, the State stack let menus sit over a paused scene, and Flyweight and lazy initialization fit four characters' worth of art into a machine with room for a fraction of it. Most of our limits came from TIC-80's memory and palette, and most of our solutions came from sharing data instead of duplicating it.
+- **Developers:** Isabelle Garrard and Persephone Moon
+- **Character art:** Maude Roseberry Verreault
+- **Inspirations:** *Stardew Valley*, *Date Everything!*, *Slay the Princess*, *The Stanley Parable*, and *Doki Doki Literature Club!*
