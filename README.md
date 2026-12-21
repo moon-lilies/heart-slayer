@@ -2,7 +2,7 @@
 
 A fantasy dating sim built in Lua for the TIC-80 fantasy console. You play Anka, a broke adventurer who arrives in the town of Lavos looking for work, and every job on the town's board leads to a monster: a dragon, a fairy, a lich, or a siren. Talk your way into their hearts, or die trying.
 
-**[Play it in your browser](https://moon-lilies.github.io/heartslayer/)** (arrow keys to move, Z and X for the A and B buttons)
+**[Play it in your browser](https://moon-lilies.github.io/heart-slayer/)** (arrow keys to move, Z and X for the A and B buttons)
 
 ![Title screen](screenshot-title.png)
 
